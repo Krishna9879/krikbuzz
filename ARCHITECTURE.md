@@ -40,7 +40,7 @@ flowchart LR
   API --> Mongo
   API --> LLM
   Sim -.->|background commentary & summary| LLM
-  Sim -.->|wicket alert (60s throttle)| Push
+  Sim -.->|"wicket alert - 60s throttle"| Push
 ```
 
 ---
