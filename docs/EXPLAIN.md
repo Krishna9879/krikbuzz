@@ -220,3 +220,37 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/unit/ai.test.js` & `tests/contract/ask.test.js`**
   Tests cache keys, commentary hallucination rejection, tied top scorers, exact stats, polite refusals (`"who will win the world cup?"`), and `429` rate limit.
 
+---
+
+## Phase 7: Full Dark-Stadium Match Centre UI
+
+- **`app/globals.css`**
+  Dark stadium theme variables (`#070d1f` navy background, `#0f172f` cards, emerald live accent, blue 4s, purple 6s, red wickets), subtle ambient glow, `animate-celebrate` pop animation, and `prefers-reduced-motion` support.
+
+- **`lib/auth.js`**
+  Stores JWT token & user in `localStorage` safely and wraps `fetch()` with `Authorization: Bearer <token>` in `apiFetch()`.
+
+- **`app/login/page.js` & `app/signup/page.js`**
+  Clean, accessible login and signup screens with labelled inputs, inline error alerts, and redirects back to the live match.
+
+- **`components/Scoreboard.js`**
+  Sticky scoreboard with `LIVE / RECONNECTING / OFFLINE` badge, `aria-live="polite"` score updates, target & RRR, striker/non-striker & bowler, `thisOver` chips, and brief celebration pills on `4`, `6`, and `W`.
+
+- **`components/PredictPanel.js`**
+  Three big bucket buttons (`0–5`, `6–10`, `11+`), early-opening over switcher, lock/picked states, and personal history with points.
+
+- **`components/ChatPanel.js`**
+  Plain-text chat bubbles, smart auto-scroll (stops scrolling if you scroll up), and clear inline messages for `422` (moderated) and `429` (rate limit).
+
+- **`components/AskPanel.js`**
+  Suggested question chips, grounded answer history, and accessible input.
+
+- **`components/LeadersPanel.js`**
+  Live ranked leaderboard updated over WebSockets, highlighting your own row with a `YOU` badge.
+
+- **`components/AdminPanel.js`**
+  Only rendered when `user.role === "admin"`, giving one-click `Next Ball`, `Force Wicket`, `Pause 30s`, and `Restart Match` buttons (enforced server-side as well).
+
+- **`app/page.js`**
+  Assembles the entire experience: **bottom tab bar on phones** (`Live`, `Predict`, `Chat`, `Ask`, `Leaders`) and **two-column layout on desktop** (ball feed left, tabbed panel right), with skeletons, empty states, and retryable error banners.
+

@@ -133,3 +133,4 @@ describe('ask the match grounded stats and refusals', () => {
     expect(buildAnswerFromStats({ intent: 'top_wicket_taker' }, stats)).toContain('Raghav Murthy');
   });
 });
+
