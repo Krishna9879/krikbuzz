@@ -26,6 +26,15 @@ export function loadConfig(env = process.env) {
   const ballIntervalMs = Number.parseInt(env.BALL_INTERVAL_MS || '2500', 10);
   const keepMatches = Number.parseInt(env.KEEP_MATCHES || '20', 10);
 
+  const rawVapidSubject = (env.VAPID_SUBJECT || 'mailto:admin@krikbuzz.local').trim();
+  const vapidSubject =
+    rawVapidSubject &&
+    !rawVapidSubject.startsWith('mailto:') &&
+    !rawVapidSubject.startsWith('http://') &&
+    !rawVapidSubject.startsWith('https://')
+      ? `mailto:${rawVapidSubject}`
+      : rawVapidSubject;
+
   return {
     nodeEnv: env.NODE_ENV || 'development',
     isDev: (env.NODE_ENV || 'development') !== 'production',
@@ -41,7 +50,7 @@ export function loadConfig(env = process.env) {
     geminiModel: (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
     vapidPublicKey: (env.VAPID_PUBLIC_KEY || '').trim(),
     vapidPrivateKey: (env.VAPID_PRIVATE_KEY || '').trim(),
-    vapidSubject: (env.VAPID_SUBJECT || 'mailto:admin@krikbuzz.local').trim(),
+    vapidSubject,
     ballIntervalMs:
       Number.isFinite(ballIntervalMs) && ballIntervalMs >= 500
         ? Math.min(ballIntervalMs, 2900)
