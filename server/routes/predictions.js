@@ -72,3 +72,4 @@ export function createPredictionsRouter({ requireAuth }) {
 
   return router;
 }
+

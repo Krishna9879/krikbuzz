@@ -172,3 +172,26 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/unit/predictions.test.js` & `tests/contract/predictions.test.js`**
   Verifies bucket mapping, 10/3/0 scoring, locking rules, race-free `409` responses, duplicate `409`, idempotent re-scoring, voiding, and leaderboard broadcast.
 
+---
+
+## Phase 5: Fan Chat, Rate Limit & AI Moderation
+
+- **`server/services/rateLimit.js`**
+  A reusable sliding-window rate limiter. Used here for chat (`5` messages per `10s`) and reused in Phase 6 for Ask (`10` questions per minute).
+
+- **`server/services/llm.js`**
+  Single wrapper for Groq (primary) and Gemini (backup). Never throws into the live loop, enforces per-call timeouts, sets low reasoning effort where supported, and cools down a provider for 30 s if it returns HTTP `429`.
+
+- **`server/services/moderation.js`**
+  Multi-step safety pipeline:
+  1. `normalizeText()` lowers case, decodes simple leetspeak (`1→i`, `0→o`, `@→a`, `$→s`), collapses repeated letters (`idiiiioooot → idiot`), and joins spaced-out letters (`i d i o t → idiot`).
+  2. `checkWordList()` checks English, Hindi, and Hinglish abuse using **whole words** so innocent words like `classic` or `pass` are never falsely blocked.
+  3. If the word list passes, asks the LLM `allow` or `block` (2.5 s timeout), treating the message strictly as data (anti-prompt-injection), and caches verdicts. If AI is down, the word list result stands.
+
+- **`server/services/chat.js` & `server/routes/chat.js`**
+  - `GET /api/matches/:id/chat` — returns the last 50 messages (ascending).
+  - `POST /api/matches/:id/chat` (auth required) — checks rate limit first (`429`), then moderation (`422`, never saved or broadcast), then saves plain text (7-day TTL) and broadcasts live on the bus.
+
+- **`tests/unit/moderation.test.js` & `tests/contract/chat.test.js`**
+  Tests sliding window, leetspeak/spaced/Hinglish detection, false-positive safety (`classic`, `pass`), mocked LLM caching & fallback, `422` blocking, and `429` on the 6th message.
+

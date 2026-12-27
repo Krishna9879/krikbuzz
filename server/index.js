@@ -9,6 +9,9 @@ import { createSimulator } from './engine/simulator.js';
 import { DEMO_MATCH_ID } from './engine/teams.js';
 import { ensureAdminUser } from './services/auth.js';
 import { scoreOver, voidUnplayedOvers } from './services/predictions.js';
+import { createLlmClient } from './services/llm.js';
+import { createModerator } from './services/moderation.js';
+import { createChatService } from './services/chat.js';
 import { createWsHub } from './ws.js';
 
 async function main() {
@@ -68,11 +71,21 @@ async function main() {
   await nextApp.prepare();
   const nextUpgradeHandler = nextApp.getUpgradeHandler();
 
+  const llmClient = createLlmClient({
+    groqApiKey: config.groqApiKey,
+    groqModel: config.groqModel,
+    geminiApiKey: config.geminiApiKey,
+    geminiModel: config.geminiModel,
+  });
+  const moderator = createModerator({ llmClient });
+  const chatService = createChatService({ moderator, bus });
+
   const apiApp = createApiApp({
     jwtSecret: config.jwtSecret,
     ballStore,
     simulator,
     bus,
+    chatService,
   });
 
   const server = http.createServer((req, res) => {

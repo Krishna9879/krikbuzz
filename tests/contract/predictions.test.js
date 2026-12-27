@@ -168,3 +168,4 @@ describe('predictions and leaderboard API contract', () => {
     expect(stored.points).toBe(0);
   });
 });
+
