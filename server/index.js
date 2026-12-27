@@ -17,6 +17,7 @@ import { createAskService } from './services/ask.js';
 import { createSummaryService } from './services/summary.js';
 import { createPushService } from './services/push.js';
 import { createWsHub } from './ws.js';
+import { Ball } from './models/index.js';
 
 async function main() {
   const config = loadConfig();
@@ -34,12 +35,35 @@ async function main() {
     isKnownMatch: (id) => id === DEMO_MATCH_ID || ballStore.hasMatch(id),
   });
 
-  // Leader saves ball -> publishes on bus -> append to memory store -> serialize ONCE & broadcast
+  // Leader saves ball -> publishes on bus -> fill any seq gap from DB -> append & broadcast one at a time
+  let ballQueue = Promise.resolve();
   await bus.subscribe(`match:${DEMO_MATCH_ID}:ball`, (ball) => {
-    const ballMsg = ballStore.append(ball);
-    if (ballMsg) {
-      wsHub.broadcastBall(ballMsg);
-    }
+    ballQueue = ballQueue.then(async () => {
+      try {
+        const lastSeq = ballStore.getLastSeq(DEMO_MATCH_ID);
+        if (lastSeq > 0 && Number.isFinite(ball?.seq) && ball.seq > lastSeq + 1) {
+          const missing = await Ball.find({
+            matchId: DEMO_MATCH_ID,
+            seq: { $gt: lastSeq, $lt: ball.seq },
+          })
+            .sort({ seq: 1 })
+            .lean();
+          for (const m of missing) {
+            const missingMsg = ballStore.append(m);
+            if (missingMsg) {
+              wsHub.broadcastBall(missingMsg);
+            }
+          }
+        }
+        const ballMsg = ballStore.append(ball);
+        if (ballMsg) {
+          wsHub.broadcastBall(ballMsg);
+        }
+      } catch (err) {
+        console.error('[bus] Ball subscriber error:', err?.message || err);
+      }
+    });
+    return ballQueue;
   });
 
   // Non-ball broadcast messages (commentary, chat, leaderboard, summary)
