@@ -48,3 +48,49 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/contract/health.test.js`**
   Tests that `GET /api/health` returns `{ status: "ok" }`, unknown `/api/*` routes return JSON 404, and malformed JSON returns 400 without leaking a stack trace.
 
+---
+
+## Phase 1: Data Models, Cricket Engine & Simulator
+
+- **`server/models/`** (MongoDB collections using Mongoose)
+  - `user.js` — stores fan and admin accounts (email is unique and lowercase; `passwordHash` stores only the bcrypt hash, never the real password).
+  - `match.js` — stores match state metadata (`matchId`, `cycle`, `lastSeq`, `startedOver`, and the latest `snapshot` for fast scoreboard reads).
+  - `ball.js` — stores every single delivery with a unique `(matchId, seq)` index so duplicate balls are impossible.
+  - `prediction.js` — stores each fan's over prediction with a unique `(matchId, cycle, innings, over, userId)` index so double-predicting is blocked by the database itself.
+  - `chatMessage.js` — stores chat messages with a 7-day automatic expiry (MongoDB TTL index).
+  - `commentaryCache.js` — caches AI commentary lines by outcome + batter + bowler so we stay under free AI limits.
+  - `summary.js` — stores the 3-highlight AI summary at the end of each innings.
+  - `pushSubscription.js` — stores browser push notification keys (bonus feature).
+  - `index.js` — re-exports all models from one place.
+
+- **`server/engine/teams.js`**
+  Defines two fictional T20 squads (*Mumbai Mavericks* and *Bengaluru Blazers*), each with 11 players and 5 designated bowlers.
+
+- **`server/engine/rules.js`**
+  Pure cricket scoring engine (no database, no network, no timers).
+  - `formatOvers(legalBalls)` turns `69` legal balls into `"11.3"`.
+  - `calcRunRate(runs, legalBalls)` computes runs per over rounded to 2 decimals (`0` if no balls bowled).
+  - `applyBall(state, delivery, seq)` returns a brand new state + ball record without mutating the old one. Handles wides, no-balls (with optional runs off the bat), byes, leg byes, odd-run strike swaps, end-of-over strike swaps, wickets (never on wides/no-balls, new batter takes dismissed end, run out not credited to bowler), 10 wickets / 120 balls / target chase endings.
+  - `pickBowler()` ensures no bowler bowls two overs in a row and nobody exceeds 4 overs.
+  - `pickDelivery()` generates realistic random balls (and supports `forceWicket` for admin tests).
+
+- **`server/engine/state.js`**
+  - `replayCycleBalls()` rebuilds the exact match state from saved balls of the current cycle (used on server restart so the match resumes cleanly).
+  - `buildMatchSnapshot()` formats the current scoreboard, striker/non-striker, bowler, target, required run rate, and `thisOver` chips.
+
+- **`server/bus.js`**
+  A tiny event bus with `publish`, `subscribe`, and leader-lock methods (`acquireLock`, `renewLock`, `releaseLock`). Right now it uses Node's `EventEmitter` in memory; in Phase 8 we can plug in Redis with the exact same interface so multiple server instances share every ball.
+
+- **`server/engine/simulator.js`**
+  Runs the always-live demo match:
+  - One delivery every `BALL_INTERVAL_MS` (default 2.5s, always under 3s).
+  - `seq` increases **forever**. When a match ends, `cycle` increments and scores reset, never `seq`.
+  - Saves `startedOver` to MongoDB **before** publishing the ball so Phase 4 prediction locking cannot be raced.
+  - Keeps only the last `KEEP_MATCHES` cycles of balls (deletes older cycles on restart/new cycle), and **never** deletes predictions.
+  - If a duplicate `seq` error (`11000`) ever happens, it reloads state instead of crashing.
+  - Logs loop errors without stopping the loop.
+  - Exposes `step()`, `forceWicket()`, `restart()`, and `pause()` (auto-resumes after 30s) for the admin endpoint.
+
+- **`tests/unit/rules.test.js` & `tests/unit/simulator.test.js`**
+  Unit tests covering every cricket rule edge case plus real MongoDB lifecycle tests (via `mongodb-memory-server`) for persistence, restart replay, cycle trimming, and `forceWicket`.
+
