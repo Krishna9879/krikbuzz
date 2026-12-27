@@ -1,12 +1,23 @@
 import express from 'express';
+import { createAuthMiddleware } from './middleware/auth.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createMatchesRouter } from './routes/matches.js';
 
 /**
  * Create the Express app mounted for /api routes only.
  * Kept separate from the custom HTTP/Next.js server so contract tests
  * can exercise endpoints cleanly with Supertest.
  */
-export function createApiApp() {
+export function createApiApp(deps = {}) {
+  const {
+    jwtSecret = process.env.JWT_SECRET || 'test-secret',
+    ballStore = null,
+    simulator = null,
+    bus = null,
+  } = deps;
+
   const app = express();
+  const { requireAuth, requireAdmin } = createAuthMiddleware(jwtSecret);
 
   app.disable('x-powered-by');
   app.use('/api', express.json({ limit: '10kb' }));
@@ -14,6 +25,12 @@ export function createApiApp() {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/api/auth', createAuthRouter({ jwtSecret }));
+  app.use(
+    '/api/matches',
+    createMatchesRouter({ ballStore, simulator, bus, requireAuth, requireAdmin })
+  );
 
   // Unknown /api/* routes always return JSON 404
   app.use('/api', (_req, res) => {
@@ -28,10 +45,12 @@ export function createApiApp() {
     if (err && err.type === 'entity.too.large') {
       return res.status(413).json({ error: 'Request body too large' });
     }
-    const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600
-      ? err.status
-      : 500;
-    const message = status >= 500 ? 'Internal server error' : (err.message || 'Request failed');
+    const status =
+      Number.isInteger(err?.status) && err.status >= 400 && err.status < 600
+        ? err.status
+        : 500;
+    const message =
+      status >= 500 ? 'Internal server error' : err.message || 'Request failed';
     if (status >= 500) {
       console.error('[api] Unhandled error:', err?.message || err);
     }
@@ -40,4 +59,3 @@ export function createApiApp() {
 
   return app;
 }
-

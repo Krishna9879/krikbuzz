@@ -3,18 +3,56 @@ import next from 'next';
 import { loadConfig } from './config.js';
 import { connectDb, disconnectDb } from './db.js';
 import { createApiApp } from './app.js';
+import { createInMemoryBus } from './bus.js';
+import { createBallStore } from './engine/ballStore.js';
+import { createSimulator } from './engine/simulator.js';
+import { DEMO_MATCH_ID } from './engine/teams.js';
+import { ensureAdminUser } from './services/auth.js';
 
 async function main() {
   const config = loadConfig();
 
   await connectDb(config.mongodbUri);
+  await ensureAdminUser(config);
+
+  const bus = createInMemoryBus();
+  const ballStore = createBallStore({ keepMatches: config.keepMatches });
+  await ballStore.loadMatch(DEMO_MATCH_ID);
+
+  // Keep in-memory ball store updated from the event bus
+  await bus.subscribe(`match:${DEMO_MATCH_ID}:ball`, (ball) => {
+    ballStore.append(ball);
+  });
+
+  const simulator = createSimulator({
+    matchId: DEMO_MATCH_ID,
+    intervalMs: config.ballIntervalMs,
+    keepMatches: config.keepMatches,
+    bus,
+  });
+  await simulator.start();
+
+  // Follower instances forward admin commands over the bus
+  await bus.subscribe('sim:cmd', async ({ matchId, action }) => {
+    if (matchId !== DEMO_MATCH_ID || !simulator.isLeader()) return;
+    if (action === 'step') await simulator.step();
+    else if (action === 'wicket') await simulator.forceWicket();
+    else if (action === 'restart') await simulator.restart();
+    else if (action === 'pause') simulator.pause();
+  });
 
   const nextApp = next({ dev: config.isDev });
   const nextHandler = nextApp.getRequestHandler();
   await nextApp.prepare();
   const nextUpgradeHandler = nextApp.getUpgradeHandler();
 
-  const apiApp = createApiApp();
+  const apiApp = createApiApp({
+    jwtSecret: config.jwtSecret,
+    ballStore,
+    simulator,
+    bus,
+  });
+
   const server = http.createServer((req, res) => {
     const url = req.url || '/';
     if (url === '/api' || url.startsWith('/api/') || url.startsWith('/api?')) {
@@ -35,11 +73,15 @@ async function main() {
   });
 
   server.listen(config.port, () => {
-    console.log(`[server] Krikbuzz Live listening on http://localhost:${config.port} (${config.nodeEnv})`);
+    console.log(
+      `[server] Krikbuzz Live listening on http://localhost:${config.port} (${config.nodeEnv})`
+    );
   });
 
   const shutdown = async (signal) => {
     console.log(`[server] Received ${signal}, shutting down...`);
+    await simulator.stop();
+    await bus.close();
     server.close(async () => {
       await disconnectDb();
       process.exit(0);
@@ -55,4 +97,3 @@ main().catch((err) => {
   console.error('[startup] Fatal error:', err.message);
   process.exit(1);
 });
-

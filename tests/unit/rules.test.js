@@ -174,3 +174,4 @@ describe('cricket engine rules', () => {
     expect(replayed.lastSeq).toBe(120);
   });
 });
+

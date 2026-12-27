@@ -17,3 +17,4 @@ const summarySchema = new mongoose.Schema(
 summarySchema.index({ matchId: 1, cycle: 1, innings: 1 }, { unique: true });
 
 export const Summary = mongoose.models.Summary || mongoose.model('Summary', summarySchema);
+

@@ -15,3 +15,4 @@ const pushSubscriptionSchema = new mongoose.Schema(
 export const PushSubscription =
   mongoose.models.PushSubscription ||
   mongoose.model('PushSubscription', pushSubscriptionSchema);
+

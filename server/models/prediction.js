@@ -21,3 +21,4 @@ predictionSchema.index(
 
 export const Prediction =
   mongoose.models.Prediction || mongoose.model('Prediction', predictionSchema);
+

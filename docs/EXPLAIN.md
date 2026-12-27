@@ -94,3 +94,33 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/unit/rules.test.js` & `tests/unit/simulator.test.js`**
   Unit tests covering every cricket rule edge case plus real MongoDB lifecycle tests (via `mongodb-memory-server`) for persistence, restart replay, cycle trimming, and `forceWicket`.
 
+---
+
+## Phase 2: Auth, Roles, Match & Balls API
+
+- **`server/services/auth.js`**
+  Handles signing up, logging in, issuing/verifying 7-day JWTs, and seeding the admin user from `ADMIN_EMAIL` / `ADMIN_PASSWORD` at startup.
+  - Passwords are hashed with `bcrypt` (cost 10, async so the event loop never blocks).
+  - `signupUser()` **always** sets `role: 'fan'`, ignoring any `role` field a caller tries to sneak in.
+
+- **`server/middleware/auth.js`**
+  Two Express middleware functions:
+  - `requireAuth` checks `Authorization: Bearer <token>`, verifies the JWT, and puts `{ id, email, name, role }` on `req.user` (returns `401` if missing or invalid).
+  - `requireAdmin` checks `req.user.role === 'admin'` on the server (returns `403` for normal fans).
+
+- **`server/engine/ballStore.js`**
+  Holds all retained balls for each match **in memory**, sorted by `seq`. Both `/api/matches/:id/balls?since=` and WebSocket reconnect replay (Phase 3) read from here instead of hammering MongoDB. Uses binary search (`getSince`) so replay is fast even with thousands of balls.
+
+- **`server/routes/auth.js`**
+  - `POST /api/auth/signup` — validates input with `zod` (password min 6), creates a fan, returns `{ token, user }` (`409` on duplicate email).
+  - `POST /api/auth/login` — verifies email + password, returns `{ token, user }` (`401` on wrong credentials).
+
+- **`server/routes/matches.js`**
+  - `GET /api/matches` — returns `{ matches: [...] }`.
+  - `GET /api/matches/:id` — returns the scoreboard snapshot, `lastSeq`, and latest 30 balls.
+  - `GET /api/matches/:id/balls?since=<seq>` — returns `{ balls: [...] }` strictly after `since` in ascending order.
+  - `POST /api/matches/:id/simulate` — protected by `requireAuth` + `requireAdmin`. Empty body defaults to `step`. Supports `step`, `wicket`, `restart`, `pause`. If running on a follower instance, forwards the command over the bus (`sim:cmd`).
+
+- **`tests/contract/auth-matches.test.js`**
+  Contract tests verifying signup role hardening, duplicate emails (`409`), bad login (`401`), ball replay ordering, and server-side RBAC on `/simulate` (`401`/`403`/`200`).
+

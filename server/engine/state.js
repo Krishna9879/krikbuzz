@@ -116,3 +116,4 @@ export function buildMatchSnapshot(state) {
     thisOver: activeInnings.thisOver,
   };
 }
+

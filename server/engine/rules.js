@@ -391,3 +391,4 @@ export function applyBall(prevState, delivery, seq) {
 
   return { state, ballRecord, overCompleted, inningsEnded, matchEnded };
 }
+

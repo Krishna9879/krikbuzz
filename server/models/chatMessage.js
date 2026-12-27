@@ -12,3 +12,4 @@ const chatMessageSchema = new mongoose.Schema({
 
 export const ChatMessage =
   mongoose.models.ChatMessage || mongoose.model('ChatMessage', chatMessageSchema);
+
