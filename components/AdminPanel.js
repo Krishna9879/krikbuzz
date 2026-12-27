@@ -23,12 +23,12 @@ export default function AdminPanel({ matchId = 'demo' }) {
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3">
+    <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
           Admin Simulator Controls
         </p>
-        {msg && <span className="text-[11px] text-amber-200">{msg}</span>}
+        {msg && <span role="status" className="text-[11px] font-medium text-amber-200">{msg}</span>}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         {[
@@ -42,7 +42,7 @@ export default function AdminPanel({ matchId = 'demo' }) {
             type="button"
             disabled={busy}
             onClick={() => runAction(btn.action)}
-            className="rounded-lg border border-amber-500/40 bg-[#0f172f] px-3 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+            className="rounded-lg border border-amber-500/40 bg-[#0f172f] px-3 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50"
           >
             {btn.label}
           </button>

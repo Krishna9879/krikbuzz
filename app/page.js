@@ -170,8 +170,6 @@ export default function MatchCentrePage() {
             ))}
           </ul>
         )}
-
-        {user?.role === 'admin' && <AdminPanel matchId="demo" />}
       </section>
     );
   }
@@ -202,8 +200,9 @@ export default function MatchCentrePage() {
       />
 
       <main className="mx-auto max-w-6xl px-3 pt-4 sm:px-4">
-        <div className="mb-3">
+        <div className="mb-3 space-y-2.5">
           <PwaManager user={user} />
+          {user?.role === 'admin' && <AdminPanel matchId="demo" />}
         </div>
         {/* Desktop two-column layout */}
         <div className="hidden lg:grid lg:grid-cols-12 lg:gap-6">
