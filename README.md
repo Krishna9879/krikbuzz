@@ -2,7 +2,7 @@
 
 A real-time, mobile-first T20 cricket match centre with ball-by-ball WebSocket streaming, gap-free reconnect replay, over predictions with live leaderboard, moderated fan chat, non-blocking AI commentary, and grounded "Ask the match" Q&A.
 
-- **Live URL:** `https://<your-render-url>.onrender.com` *(replace after deploying on Render)*
+- **Live URL:** https://krikbuzz-fu31.onrender.com
 - **GitHub:** https://github.com/Krishna9879/krikbuzz
 - **Architecture doc:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **Code walkthrough guide:** [`docs/EXPLAIN.md`](docs/EXPLAIN.md)

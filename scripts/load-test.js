@@ -96,7 +96,7 @@ function connectClient(idx, since = null) {
       times = [];
       ballTimes.set(seq, times);
     }
-    times.push(now);
+    if (idx >= dropCount) times.push(now);
   });
 
   ws.on('error', (err) => {
