@@ -4,25 +4,17 @@
 **GitHub:** `https://github.com/Krishna9879/krikbuzz.git`
 
 ## Done
-- **Phase 0:** custom server, config validation, MongoDB helper, `/api/health`, tests
-- **Phase 1:** 8 Mongoose models, pure cricket engine, state replay, in-memory bus, simulator, unit tests
-- **Phase 2:** auth/roles (bcrypt cost 10, 7d JWT, forced `fan`), in-memory ball store, match & balls API, admin `simulate`, contract tests
-- **Phase 3:** WebSocket hub (`/ws?matchId=demo&since=<seq>`, `4004`, sync replay-before-live, serialize once), client hook, load test script, contract tests
-- **Phase 4:** predictions (`0-5`/`6-10`/`11+`, server-side lock with race check, 10/3/0 scoring, idempotent, voiding, leaderboard broadcast), tests
-- **Phase 5:** fan chat, sliding-window rate limit (`429`), English/Hindi/Hinglish moderation + LLM check (`422`), live broadcast, tests
-- **Phase 6:** AI commentary (cache + template + batched miss fill + strict validator), `warm-commentary.js`, grounded "Ask the match" (`18` intents, tie handling, refusals, `10/min`), tests
-- **Phase 7 (Full UI Polish):**
-  - Dark-stadium theme, `prefers-reduced-motion`, 4/6/W celebrations (`app/globals.css`)
-  - Auth helper (`lib/auth.js`) + `/login` and `/signup` pages
-  - Modular components: `Scoreboard`, `PredictPanel`, `ChatPanel`, `AskPanel`, `LeadersPanel`, `AdminPanel`
-  - Responsive match centre (`app/page.js`): bottom tabs on mobile (`360px` safe), two-column desktop layout, loading skeletons, empty & error/retry states, `aria-live`, keyboard-accessible tabs
-  - All **48/48** tests passing and production Next.js build succeeded
+- **Phase 0–7 (All Mandatory M1–M7):** complete, dark-stadium responsive UI, auth/roles, engine, simulator, WebSocket replay hub, predictions, leaderboard, chat moderation/rate limit, AI commentary & grounded Ask, 48 tests passing
+- **Phase 8 (G1 Redis Scaling & G2 AI Innings Summary):**
+  - `server/bus.js` upgraded with `createRedisBus` (`ioredis`, `pub`/`sub`, `SET NX PX`, atomic Lua renew/release scripts) + automatic `createBus(redisUrl)` switch
+  - `server/services/summary.js` (grounded facts, 3-highlight AI summary, strict number validator, template fallback, background generation on innings end)
+  - `GET /api/matches/:id/summary` route added
+  - Added `tests/unit/summary.test.js` (**50/50** tests passing)
 
-## Next (Good to Have & Bonus)
-- **Phase 8:** Redis pub/sub & leader lock (`ioredis`) for 2-instance scaling + AI innings summary (3 highlights, number validator, template fallback)
-- **Phase 9:** Bonus — Voice Ask (`SpeechRecognition`), PWA offline scorecard (`manifest.json`, icons, `sw.js`), Wicket push notifications (`web-push` VAPID)
-- **Phase 10:** Final comprehensive `README.md`, walkthrough cheat sheet, full verification
+## Next (Bonus)
+- **Phase 9:** Voice Ask (`SpeechRecognition`, `en-IN`), PWA offline scorecard (`manifest.json`, PNG icons, `sw.js`), Wicket push notifications (`web-push` VAPID)
+- **Phase 10:** Final comprehensive `README.md` with architecture diagram, walkthrough prep, full verification
 
 ## Known problems / notes
-- All mandatory requirements (M1–M7) are now complete locally and pushed to GitHub!
 - No secrets are committed; only `.env.example` is tracked.
+- For 2-instance scaling on Render: spin up a free Render Key Value instance (Singapore) and put its internal URL in `REDIS_URL` on both web services.

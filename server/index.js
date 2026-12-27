@@ -3,7 +3,7 @@ import next from 'next';
 import { loadConfig } from './config.js';
 import { connectDb, disconnectDb } from './db.js';
 import { createApiApp } from './app.js';
-import { createInMemoryBus } from './bus.js';
+import { createBus } from './bus.js';
 import { createBallStore } from './engine/ballStore.js';
 import { createSimulator } from './engine/simulator.js';
 import { DEMO_MATCH_ID } from './engine/teams.js';
@@ -14,6 +14,7 @@ import { createModerator } from './services/moderation.js';
 import { createChatService } from './services/chat.js';
 import { createCommentaryService } from './services/commentary.js';
 import { createAskService } from './services/ask.js';
+import { createSummaryService } from './services/summary.js';
 import { createWsHub } from './ws.js';
 
 async function main() {
@@ -22,7 +23,7 @@ async function main() {
   await connectDb(config.mongodbUri);
   await ensureAdminUser(config);
 
-  const bus = createInMemoryBus();
+  const bus = createBus(config.redisUrl);
   const ballStore = createBallStore({ keepMatches: config.keepMatches });
   await ballStore.loadMatch(DEMO_MATCH_ID);
   ballStore.ensureMatch(DEMO_MATCH_ID);
@@ -63,6 +64,7 @@ async function main() {
   const moderator = createModerator({ llmClient });
   const chatService = createChatService({ moderator, bus });
   const askService = createAskService({ llmClient });
+  const summaryService = createSummaryService({ llmClient, bus });
 
   const simulator = createSimulator({
     matchId: DEMO_MATCH_ID,
@@ -75,6 +77,10 @@ async function main() {
     },
     onInningsEnded: async ({ matchId, cycle, innings }) => {
       await voidUnplayedOvers({ matchId, cycle, innings });
+      // Generate AI innings summary in the background (never blocks live feed)
+      summaryService
+        .generateForInnings({ matchId, cycle, innings })
+        .catch((err) => console.error('[summary] Background error:', err?.message || err));
     },
   });
   await simulator.start();
@@ -100,6 +106,7 @@ async function main() {
     bus,
     chatService,
     askService,
+    summaryService,
   });
 
   const server = http.createServer((req, res) => {

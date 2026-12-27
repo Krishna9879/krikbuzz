@@ -51,3 +51,4 @@ export default function AdminPanel({ matchId = 'demo' }) {
     </div>
   );
 }
+

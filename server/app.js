@@ -19,6 +19,7 @@ export function createApiApp(deps = {}) {
     bus = null,
     chatService = null,
     askService = null,
+    summaryService = null,
   } = deps;
 
   const app = express();
@@ -34,7 +35,14 @@ export function createApiApp(deps = {}) {
   app.use('/api/auth', createAuthRouter({ jwtSecret }));
   app.use(
     '/api/matches',
-    createMatchesRouter({ ballStore, simulator, bus, requireAuth, requireAdmin })
+    createMatchesRouter({
+      ballStore,
+      simulator,
+      bus,
+      summaryService,
+      requireAuth,
+      requireAdmin,
+    })
   );
   app.use('/api/matches', createPredictionsRouter({ requireAuth }));
   if (chatService) {

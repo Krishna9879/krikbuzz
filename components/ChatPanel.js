@@ -163,3 +163,4 @@ export default function ChatPanel({ matchId = 'demo', user, liveMessages = [] })
     </div>
   );
 }
+

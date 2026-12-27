@@ -98,3 +98,4 @@ export default function LeadersPanel({ matchId = 'demo', user, liveLeaderboard =
     </div>
   );
 }
+

@@ -254,3 +254,20 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`app/page.js`**
   Assembles the entire experience: **bottom tab bar on phones** (`Live`, `Predict`, `Chat`, `Ask`, `Leaders`) and **two-column layout on desktop** (ball feed left, tabbed panel right), with skeletons, empty states, and retryable error banners.
 
+---
+
+## Phase 8: Redis Pub/Sub Scaling & AI Innings Summary
+
+- **`server/bus.js`**
+  Now supports **both** modes with the exact same interface:
+  - `REDIS_URL` empty → `createInMemoryBus()` (zero config, single instance).
+  - `REDIS_URL` set → `createRedisBus(redisUrl)` using `ioredis` with separate `pub` and `sub` connections.
+  - Leader lock uses Redis `SET key owner PX 8000 NX`, renewed and released via **atomic Lua scripts** so a follower can never accidentally delete the leader's lock.
+  - This lets 2+ Render web services share every single ball, commentary, chat, leaderboard, and summary event in real time while only **one** instance runs the simulator!
+
+- **`server/services/summary.js`**
+  When an innings ends, our code computes exact innings facts (`runs`, `wickets`, `overs`, `fours`, `sixes`, `extras`, top batter, top bowler). The LLM writes exactly 3 highlights from those facts only. `validateSummaryHighlights()` rejects any invented number or wrong count and falls back to grounded template highlights. Saved to MongoDB (`Summary`) and exposed at `GET /api/matches/:id/summary`.
+
+- **`tests/unit/summary.test.js`**
+  Tests fact computation, template fallback, and hallucinated number rejection.
+

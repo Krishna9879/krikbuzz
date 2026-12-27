@@ -230,3 +230,4 @@ export default function PredictPanel({ matchId = 'demo', user, refreshTrigger = 
     </div>
   );
 }
+

@@ -10,6 +10,7 @@ export function createMatchesRouter({
   ballStore,
   simulator,
   bus,
+  summaryService = null,
   requireAuth,
   requireAdmin,
 }) {
@@ -85,6 +86,22 @@ export function createMatchesRouter({
         : await Ball.find({ matchId, seq: { $gt: since } }).sort({ seq: 1 }).lean();
 
       return res.status(200).json({ balls });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  router.get('/:id/summary', async (req, res, next) => {
+    try {
+      const matchId = req.params.id;
+      const matchExists = Boolean(await Match.exists({ matchId }));
+      if (!matchExists) {
+        return res.status(404).json({ error: 'Match not found' });
+      }
+      const summaries = summaryService
+        ? await summaryService.getLatestSummaries(matchId, 4)
+        : [];
+      return res.status(200).json({ summaries });
     } catch (err) {
       return next(err);
     }
