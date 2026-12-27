@@ -15,6 +15,7 @@ export function createSimulator({
   keepMatches = 20,
   bus,
   rng = Math.random,
+  attachCommentary = null,
   onBall = null,
   onOverCompleted = null,
   onInningsEnded = null,
@@ -98,6 +99,15 @@ export function createSimulator({
       const delivery = pickDelivery(state, rng, options);
       const { state: nextState, ballRecord, overCompleted, inningsEnded, matchEnded } =
         applyBall(state, delivery, nextSeq);
+
+      // Attach cached or template commentary immediately (never blocks live feed on LLM)
+      if (attachCommentary) {
+        try {
+          ballRecord.commentary = (await attachCommentary(ballRecord)) || '';
+        } catch {
+          ballRecord.commentary = '';
+        }
+      }
 
       const snapshot = buildMatchSnapshot(nextState);
 

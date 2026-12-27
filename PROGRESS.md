@@ -5,19 +5,20 @@
 
 ## Done
 - **Phase 0:** custom server, config validation, MongoDB helper, `/api/health`, tests
-- **Phase 1:** 8 Mongoose models with unique/TTL indexes, pure cricket rules engine, state replay, in-memory bus, simulator, unit tests
+- **Phase 1:** 8 Mongoose models, pure cricket engine, state replay, in-memory bus, simulator, unit tests
 - **Phase 2:** auth/roles (bcrypt cost 10, 7d JWT, forced `fan`), in-memory ball store, match & balls API, admin `simulate`, contract tests
 - **Phase 3:** WebSocket hub (`/ws?matchId=demo&since=<seq>`, `4004`, sync replay-before-live, serialize once), client hook, basic live screen, 100-client load test script, contract tests
-- **Phase 4:** predictions (`0-5`/`6-10`/`11+`, server-side lock with race re-check, 10/3/0 scoring, idempotent, void unplayed overs, leaderboard broadcast), contract & unit tests
-- **Phase 5 (Fan Chat, Rate Limit & AI Moderation):**
-  - `server/services/rateLimit.js` (sliding window)
-  - `server/services/llm.js` (Groq primary, Gemini backup, timeout, 429 cooldown)
-  - `server/services/moderation.js` (normalisation, English/Hindi/Hinglish word list with boundary checks, cached LLM moderation with fallback)
-  - `server/services/chat.js` & `server/routes/chat.js` (`GET`/`POST /chat`, `429` on 6th in 10s, `422` on abuse, live broadcast)
-  - Added `tests/unit/moderation.test.js` and `tests/contract/chat.test.js` (all **41/41** tests passing)
+- **Phase 4:** predictions (`0-5`/`6-10`/`11+`, server-side lock with race check, 10/3/0 scoring, idempotent, voiding, leaderboard broadcast), tests
+- **Phase 5:** fan chat, sliding-window rate limit (`429`), English/Hindi/Hinglish moderation + LLM check (`422`), live broadcast, tests
+- **Phase 6 (AI Commentary & Grounded Ask):**
+  - `server/services/commentary.js` (non-blocking cache + template fallback + background batched LLM fill + strict name/number/length validator)
+  - `scripts/warm-commentary.js` (`npm run warm`, resumable, batches of 40)
+  - `server/services/ask.js` & `server/routes/ask.js` (18 intents, rules-first + zod-validated LLM classifier, code computes all numbers, tie handling, off-topic refusal, `10/min` rate limit)
+  - Added `attachCommentary` hook to `simulator.js` so every ball ships with commentary immediately
+  - Added `tests/unit/ai.test.js` and `tests/contract/ask.test.js` (all **48/48** tests passing)
 
 ## Next
-- **Phase 6:** AI commentary (cache + template + batched miss fill), `scripts/warm-commentary.js`, grounded "Ask the match" (`POST /ask` — rules + LLM intent only, code computes all numbers), tests, push
+- **Phase 7:** Full UI polish — dark stadium match centre with bottom tabs on mobile (`Live`, `Predict`, `Chat`, `Ask`, `Leaders`), two-column desktop layout, auth pages (`/login`, `/signup`), admin control panel, celebrations on 4/6/W, skeletons/empty/error states, accessibility, 360px responsive polish
 
 ## Known problems / notes
 - No secrets are committed; only `.env.example` is tracked.

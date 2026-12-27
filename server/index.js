@@ -12,6 +12,8 @@ import { scoreOver, voidUnplayedOvers } from './services/predictions.js';
 import { createLlmClient } from './services/llm.js';
 import { createModerator } from './services/moderation.js';
 import { createChatService } from './services/chat.js';
+import { createCommentaryService } from './services/commentary.js';
+import { createAskService } from './services/ask.js';
 import { createWsHub } from './ws.js';
 
 async function main() {
@@ -43,11 +45,31 @@ async function main() {
     wsHub.broadcastMessage(DEMO_MATCH_ID, msg);
   });
 
+  const llmClient = createLlmClient({
+    groqApiKey: config.groqApiKey,
+    groqModel: config.groqModel,
+    geminiApiKey: config.geminiApiKey,
+    geminiModel: config.geminiModel,
+  });
+  const commentaryService = createCommentaryService({
+    llmClient,
+    bus,
+    ballStore,
+    getClientCount: () => wsHub.getClientCount(DEMO_MATCH_ID),
+  });
+  await commentaryService.loadCache();
+  commentaryService.startBackgroundFlush();
+
+  const moderator = createModerator({ llmClient });
+  const chatService = createChatService({ moderator, bus });
+  const askService = createAskService({ llmClient });
+
   const simulator = createSimulator({
     matchId: DEMO_MATCH_ID,
     intervalMs: config.ballIntervalMs,
     keepMatches: config.keepMatches,
     bus,
+    attachCommentary: (ball) => commentaryService.attachCommentary(ball),
     onOverCompleted: async ({ matchId, cycle, innings, over }) => {
       await scoreOver({ matchId, cycle, innings, over, bus });
     },
@@ -71,21 +93,13 @@ async function main() {
   await nextApp.prepare();
   const nextUpgradeHandler = nextApp.getUpgradeHandler();
 
-  const llmClient = createLlmClient({
-    groqApiKey: config.groqApiKey,
-    groqModel: config.groqModel,
-    geminiApiKey: config.geminiApiKey,
-    geminiModel: config.geminiModel,
-  });
-  const moderator = createModerator({ llmClient });
-  const chatService = createChatService({ moderator, bus });
-
   const apiApp = createApiApp({
     jwtSecret: config.jwtSecret,
     ballStore,
     simulator,
     bus,
     chatService,
+    askService,
   });
 
   const server = http.createServer((req, res) => {
@@ -116,6 +130,7 @@ async function main() {
 
   const shutdown = async (signal) => {
     console.log(`[server] Received ${signal}, shutting down...`);
+    commentaryService.stop();
     await simulator.stop();
     await wsHub.close();
     await bus.close();

@@ -111,3 +111,4 @@ describe('fan chat API contract', () => {
     expect(sixth.status).toBe(429);
   });
 });
+

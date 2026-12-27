@@ -45,3 +45,4 @@ export function createChatRouter({ chatService, requireAuth }) {
 
   return router;
 }
+

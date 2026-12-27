@@ -195,3 +195,28 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/unit/moderation.test.js` & `tests/contract/chat.test.js`**
   Tests sliding window, leetspeak/spaced/Hinglish detection, false-positive safety (`classic`, `pass`), mocked LLM caching & fallback, `422` blocking, and `429` on the 6th message.
 
+---
+
+## Phase 6: AI Commentary & Grounded "Ask the Match"
+
+- **`server/services/commentary.js`**
+  - Generates one line of commentary for every ball **without ever slowing down the live feed**.
+  - Cache key is `outcome|batter|bowler` (or `outcome|bowler` for wides and no-balls).
+  - On a cache miss, it immediately attaches a crisp template line and queues the miss for a background batch flush (every 10 s, only while WebSocket clients are connected).
+  - `validateCommentaryLine()` rejects any AI line over 100 chars, mentioning another player's name, or containing any number not supported by that ball's facts.
+  - Validated lines are saved to `CommentaryCache` + `Ball`, updated in `ballStore`, and broadcast as `{ type: "commentary", ballSeq, text }`.
+
+- **`scripts/warm-commentary.js`**
+  `npm run warm` pre-generates commentary lines in batches of 40 per LLM request, validates every line, skips keys already in MongoDB (resumable), and paces requests to stay under free tier limits.
+
+- **`server/services/ask.js` & `server/routes/ask.js`**
+  **How we stop the AI from inventing stats:** the AI *never* generates a number or final answer.
+  1. First, fast keyword rules (`classifyByRules`) detect one of 18 intents (or immediately refuse predictions/opinions/other matches).
+  2. Only if rules are unclear, the LLM classifies the question into strict JSON `{ intent, player, over }`, validated with `zod`.
+  3. Our code computes EVERY number directly from the current cycle's stored `Ball` records (including explicit **tie** handling).
+  4. Polite refusal if unsupported, unknown player, or off-topic.
+  - Rate limited to `10` questions per minute per user (`429`).
+
+- **`tests/unit/ai.test.js` & `tests/contract/ask.test.js`**
+  Tests cache keys, commentary hallucination rejection, tied top scorers, exact stats, polite refusals (`"who will win the world cup?"`), and `429` rate limit.
+

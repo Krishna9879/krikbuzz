@@ -4,6 +4,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
 import { createChatRouter } from './routes/chat.js';
+import { createAskRouter } from './routes/ask.js';
 
 /**
  * Create the Express app mounted for /api routes only.
@@ -17,6 +18,7 @@ export function createApiApp(deps = {}) {
     simulator = null,
     bus = null,
     chatService = null,
+    askService = null,
   } = deps;
 
   const app = express();
@@ -37,6 +39,9 @@ export function createApiApp(deps = {}) {
   app.use('/api/matches', createPredictionsRouter({ requireAuth }));
   if (chatService) {
     app.use('/api/matches', createChatRouter({ chatService, requireAuth }));
+  }
+  if (askService) {
+    app.use('/api/matches', createAskRouter({ askService, requireAuth }));
   }
 
   // Unknown /api/* routes always return JSON 404
