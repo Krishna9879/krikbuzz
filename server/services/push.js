@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { PushSubscription } from '../models/index.js';
 
 const MIN_PUSH_INTERVAL_MS = 60000; // at most one wicket push per 60s
