@@ -107,3 +107,4 @@ export async function ensureAdminUser(config) {
   console.log(`[auth] Seeded admin account (${admin.email})`);
   return serializeUser(admin);
 }
+

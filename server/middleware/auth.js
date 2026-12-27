@@ -37,3 +37,4 @@ export function createAuthMiddleware(jwtSecret) {
 
   return { requireAuth, requireAdmin };
 }
+

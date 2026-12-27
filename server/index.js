@@ -8,6 +8,7 @@ import { createBallStore } from './engine/ballStore.js';
 import { createSimulator } from './engine/simulator.js';
 import { DEMO_MATCH_ID } from './engine/teams.js';
 import { ensureAdminUser } from './services/auth.js';
+import { createWsHub } from './ws.js';
 
 async function main() {
   const config = loadConfig();
@@ -18,10 +19,24 @@ async function main() {
   const bus = createInMemoryBus();
   const ballStore = createBallStore({ keepMatches: config.keepMatches });
   await ballStore.loadMatch(DEMO_MATCH_ID);
+  ballStore.ensureMatch(DEMO_MATCH_ID);
 
-  // Keep in-memory ball store updated from the event bus
+  const wsHub = createWsHub({
+    ballStore,
+    isKnownMatch: (id) => id === DEMO_MATCH_ID || ballStore.hasMatch(id),
+  });
+
+  // Leader saves ball -> publishes on bus -> append to memory store -> serialize ONCE & broadcast
   await bus.subscribe(`match:${DEMO_MATCH_ID}:ball`, (ball) => {
-    ballStore.append(ball);
+    const ballMsg = ballStore.append(ball);
+    if (ballMsg) {
+      wsHub.broadcastBall(ballMsg);
+    }
+  });
+
+  // Non-ball broadcast messages (commentary, chat, leaderboard, summary)
+  await bus.subscribe(`match:${DEMO_MATCH_ID}:event`, (msg) => {
+    wsHub.broadcastMessage(DEMO_MATCH_ID, msg);
   });
 
   const simulator = createSimulator({
@@ -62,11 +77,12 @@ async function main() {
   });
 
   server.on('upgrade', (req, socket, head) => {
-    const pathname = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`).pathname;
+    const pathname = new URL(
+      req.url || '/',
+      `http://${req.headers.host || 'localhost'}`
+    ).pathname;
     if (pathname === '/ws') {
-      // WebSocket hub will be attached in Phase 3
-      socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');
-      socket.destroy();
+      wsHub.handleUpgrade(req, socket, head);
       return;
     }
     nextUpgradeHandler(req, socket, head);
@@ -81,6 +97,7 @@ async function main() {
   const shutdown = async (signal) => {
     console.log(`[server] Received ${signal}, shutting down...`);
     await simulator.stop();
+    await wsHub.close();
     await bus.close();
     server.close(async () => {
       await disconnectDb();

@@ -48,3 +48,4 @@ export function createAuthRouter({ jwtSecret }) {
 
   return router;
 }
+

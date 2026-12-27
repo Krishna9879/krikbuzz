@@ -181,3 +181,4 @@ describe('auth and matches API contract', () => {
     expect(restartRes.body.snapshot.cycle).toBe(2);
   });
 });
+

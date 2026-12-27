@@ -124,3 +124,31 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/contract/auth-matches.test.js`**
   Contract tests verifying signup role hardening, duplicate emails (`409`), bad login (`401`), ball replay ordering, and server-side RBAC on `/simulate` (`401`/`403`/`200`).
 
+---
+
+## Phase 3: Realtime WebSocket Hub & Reconnect Replay
+
+- **`server/ws.js`**
+  The WebSocket hub attached to the same HTTP server on `/ws`.
+  - Uses `perMessageDeflate: false`, `maxPayload: 4096` (4 KB), pings every 25 s to drop dead sockets, and terminates any slow client whose `bufferedAmount > 1 MB`.
+  - Unknown `matchId` is closed with code `4004`.
+  - **How reconnect works with zero missed balls:** Because Node runs JavaScript on one thread, adding the socket to the match room and sending all retained balls with `seq > since` from `ballStore` (in memory) happen synchronously in the same tick. No live ball can slip in between replay and joining! Every socket also stores `lastSentSeq` to prevent duplicates.
+  - Serializes each live ball JSON **once** and sends that same string to all clients in the room.
+  - Supports non-ball broadcast messages (`commentary`, `chat`, `leaderboard`, `summary`).
+
+- **`lib/useMatchStream.js`**
+  React hook for live updates in the browser:
+  - Remembers `lastSeq` in a ref and ignores any ball with `seq <= lastSeq`.
+  - If a ball arrives out of order (`seq > lastSeq + 1`), it immediately reconnects with `since=lastSeq` to replay the missing balls.
+  - Reconnects with exponential backoff + random jitter (max 10 s), and immediately on `online` or when the tab becomes visible.
+  - Keeps only the latest 60 balls in React state so the browser stays fast.
+
+- **`app/page.js`**
+  Live scoreboard and ball-by-ball feed screen wired to `useMatchStream('demo')`, with `LIVE / RECONNECTING / OFFLINE` badge, `aria-live="polite"` score updates, and loading/empty/error states.
+
+- **`scripts/load-test.js`**
+  `npm run loadtest -- <url> 100` opens 100 WebSocket clients, drops 20 mid-run and reconnects them with `since=<lastSeq>`, then checks missed balls, duplicates, out-of-order balls, and max delay spread between first and last client per ball (pass = `0` missed, `0` duplicates, `< 1000 ms` spread).
+
+- **`tests/contract/ws.test.js`**
+  Verifies `4004` on unknown matchId, replay-before-live order with zero gaps/duplicates, live-only without `since`, and non-ball broadcasts.
+
