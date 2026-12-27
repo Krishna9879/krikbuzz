@@ -127,7 +127,7 @@ npm run loadtest -- http://localhost:3000 100   # 100-client WS load & reconnect
 | `GROQ_API_KEY` | No | `""` | Primary LLM key (Groq) |
 | `GROQ_MODEL` | No | `openai/gpt-oss-20b` | Groq model ID |
 | `GEMINI_API_KEY` | No | `""` | Backup LLM key (Google AI Studio) |
-| `GEMINI_MODEL` | No | `""` | Gemini Flash-Lite model ID |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini Flash-Lite model ID |
 | `VAPID_PUBLIC_KEY` | No | `""` | Web Push public key (`npx web-push generate-vapid-keys`) |
 | `VAPID_PRIVATE_KEY` | No | `""` | Web Push private key |
 | `VAPID_SUBJECT` | No | `mailto:admin@krikbuzz.local` | VAPID contact subject |
@@ -142,3 +142,4 @@ npm run loadtest -- http://localhost:3000 100   # 100-client WS load & reconnect
 - **Retention trimming:** Only the latest `KEEP_MATCHES` cycles of balls are kept (predictions are never deleted). A client reconnecting with a `seq` older than the retention window will receive only currently retained balls.
 - **In-memory rate limiting:** Works accurately on a single instance; for multi-instance production deployments, migrate rate-limit counters to Redis.
 - **Free tier cold starts:** Render Free Web Service sleeps after 15 minutes of inactivity; use UptimeRobot pinging `/api/health` every 5 minutes.
+

@@ -38,7 +38,7 @@ export function loadConfig(env = process.env) {
     groqApiKey: (env.GROQ_API_KEY || '').trim(),
     groqModel: (env.GROQ_MODEL || 'openai/gpt-oss-20b').trim(),
     geminiApiKey: (env.GEMINI_API_KEY || '').trim(),
-    geminiModel: (env.GEMINI_MODEL || '').trim(),
+    geminiModel: (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
     vapidPublicKey: (env.VAPID_PUBLIC_KEY || '').trim(),
     vapidPrivateKey: (env.VAPID_PRIVATE_KEY || '').trim(),
     vapidSubject: (env.VAPID_SUBJECT || 'mailto:admin@krikbuzz.local').trim(),
