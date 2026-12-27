@@ -47,3 +47,4 @@ export function createPushRouter({ pushService, requireAuth }) {
 
   return router;
 }
+
