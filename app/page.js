@@ -9,6 +9,7 @@ import ChatPanel from '../components/ChatPanel';
 import AskPanel from '../components/AskPanel';
 import LeadersPanel from '../components/LeadersPanel';
 import AdminPanel from '../components/AdminPanel';
+import PwaManager from '../components/PwaManager';
 
 const MOBILE_TABS = [
   { id: 'live', label: 'Live' },
@@ -201,6 +202,9 @@ export default function MatchCentrePage() {
       />
 
       <main className="mx-auto max-w-6xl px-3 pt-4 sm:px-4">
+        <div className="mb-3">
+          <PwaManager user={user} />
+        </div>
         {/* Desktop two-column layout */}
         <div className="hidden lg:grid lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-7">{renderBallFeed()}</div>

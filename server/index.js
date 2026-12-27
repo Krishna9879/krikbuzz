@@ -15,6 +15,7 @@ import { createChatService } from './services/chat.js';
 import { createCommentaryService } from './services/commentary.js';
 import { createAskService } from './services/ask.js';
 import { createSummaryService } from './services/summary.js';
+import { createPushService } from './services/push.js';
 import { createWsHub } from './ws.js';
 
 async function main() {
@@ -65,6 +66,11 @@ async function main() {
   const chatService = createChatService({ moderator, bus });
   const askService = createAskService({ llmClient });
   const summaryService = createSummaryService({ llmClient, bus });
+  const pushService = createPushService({
+    vapidPublicKey: config.vapidPublicKey,
+    vapidPrivateKey: config.vapidPrivateKey,
+    vapidSubject: config.vapidSubject,
+  });
 
   const simulator = createSimulator({
     matchId: DEMO_MATCH_ID,
@@ -72,6 +78,11 @@ async function main() {
     keepMatches: config.keepMatches,
     bus,
     attachCommentary: (ball) => commentaryService.attachCommentary(ball),
+    onBall: async (ball) => {
+      if (ball.wicket && simulator.isLeader()) {
+        pushService.notifyWicket(ball).catch(() => {});
+      }
+    },
     onOverCompleted: async ({ matchId, cycle, innings, over }) => {
       await scoreOver({ matchId, cycle, innings, over, bus });
     },
@@ -107,6 +118,7 @@ async function main() {
     chatService,
     askService,
     summaryService,
+    pushService,
   });
 
   const server = http.createServer((req, res) => {

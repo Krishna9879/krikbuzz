@@ -61,3 +61,4 @@ describe('innings summary grounding and validation', () => {
     expect(validateSummaryHighlights(['Only one highlight'], facts)).toBe(false);
   });
 });
+

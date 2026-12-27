@@ -4,17 +4,17 @@
 **GitHub:** `https://github.com/Krishna9879/krikbuzz.git`
 
 ## Done
-- **Phase 0–7 (All Mandatory M1–M7):** complete, dark-stadium responsive UI, auth/roles, engine, simulator, WebSocket replay hub, predictions, leaderboard, chat moderation/rate limit, AI commentary & grounded Ask, 48 tests passing
-- **Phase 8 (G1 Redis Scaling & G2 AI Innings Summary):**
-  - `server/bus.js` upgraded with `createRedisBus` (`ioredis`, `pub`/`sub`, `SET NX PX`, atomic Lua renew/release scripts) + automatic `createBus(redisUrl)` switch
-  - `server/services/summary.js` (grounded facts, 3-highlight AI summary, strict number validator, template fallback, background generation on innings end)
-  - `GET /api/matches/:id/summary` route added
-  - Added `tests/unit/summary.test.js` (**50/50** tests passing)
+- **Phase 0–7 (All Mandatory M1–M7):** complete, dark-stadium responsive UI, auth/roles, engine, simulator, WebSocket replay hub, predictions, leaderboard, chat moderation/rate limit, AI commentary & grounded Ask
+- **Phase 8 (G1 & G2):** Redis pub/sub + atomic Lua leader lock (`server/bus.js`), grounded AI innings summary (`server/services/summary.js`) + `GET /api/matches/:id/summary`
+- **Phase 9 (All 3 Bonus Features):**
+  - Voice "Ask the match" (`en-IN`, optional spoken answer, graceful fallback)
+  - PWA offline scorecard (`manifest.json`, real `192px` & `512px` PNG icons, `sw.js`, `"Offline, last updated HH:MM"`)
+  - Wicket push notifications (`server/services/push.js`, `server/routes/push.js`, 60s throttle, `404/410` cleanup, click-to-subscribe UI with iPhone note)
+  - **50/50** tests passing and production build succeeded
 
-## Next (Bonus)
-- **Phase 9:** Voice Ask (`SpeechRecognition`, `en-IN`), PWA offline scorecard (`manifest.json`, PNG icons, `sw.js`), Wicket push notifications (`web-push` VAPID)
-- **Phase 10:** Final comprehensive `README.md` with architecture diagram, walkthrough prep, full verification
+## Next (Final!)
+- **Phase 10:** Comprehensive `README.md` (architecture diagram, setup, env table, demo logins, reconnect & AI grounding walkthrough answers, 100k fans bottleneck analysis) + final verification & push
 
 ## Known problems / notes
 - No secrets are committed; only `.env.example` is tracked.
-- For 2-instance scaling on Render: spin up a free Render Key Value instance (Singapore) and put its internal URL in `REDIS_URL` on both web services.
+- To enable push notifications on Render, run `npx web-push generate-vapid-keys` locally and paste `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into Render env vars.

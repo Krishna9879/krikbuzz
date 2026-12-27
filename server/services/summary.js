@@ -153,3 +153,4 @@ export function createSummaryService({ llmClient = null, bus = null } = {}) {
 
   return { generateForInnings, getLatestSummaries };
 }
+

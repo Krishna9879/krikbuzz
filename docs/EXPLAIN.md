@@ -271,3 +271,22 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/unit/summary.test.js`**
   Tests fact computation, template fallback, and hallucinated number rejection.
 
+---
+
+## Phase 9: Bonus Features (Voice, PWA Offline & Wicket Push)
+
+- **Voice "Ask the match" (`components/AskPanel.js`)**
+  Uses browser `SpeechRecognition` / `webkitSpeechRecognition` (`lang="en-IN"`) to fill and submit questions by voice, plus an optional **"Speak answer"** toggle using `speechSynthesis`. Gracefully falls back with a helpful note if unsupported or mic permission is denied.
+
+- **PWA Offline Scorecard (`public/manifest.json`, `public/icon-192.png`, `public/icon-512.png`, `public/sw.js`)**
+  - Service worker uses **network-first with cache fallback** for navigation pages and `GET /api/matches/demo`.
+  - Caches static assets (`/_next/static/`, icons, manifest).
+  - **Never** caches `POST` requests or private/auth endpoints (`/api/auth`, `/predictions`, `/chat`, `/ask`, `/push`).
+  - Registered only in production via `components/PwaManager.js`, which also displays `"Offline, last updated HH:MM"` when offline.
+
+- **Wicket Push Notifications (`server/services/push.js`, `server/routes/push.js`, `components/PwaManager.js`)**
+  - Uses `web-push` with VAPID keys from `.env` (cleanly disabled if keys aren't set).
+  - Leader sends wicket alerts in the background, throttled to **at most once every 60 seconds**.
+  - Automatically deletes dead subscriptions returning HTTP `404` or `410`.
+  - UI only requests notification permission on explicit button click (**"Alert me on wickets"**) and notes that iPhone requires **Add to Home Screen**.
+
