@@ -8,6 +8,7 @@ import { createBallStore } from './engine/ballStore.js';
 import { createSimulator } from './engine/simulator.js';
 import { DEMO_MATCH_ID } from './engine/teams.js';
 import { ensureAdminUser } from './services/auth.js';
+import { scoreOver, voidUnplayedOvers } from './services/predictions.js';
 import { createWsHub } from './ws.js';
 
 async function main() {
@@ -44,6 +45,12 @@ async function main() {
     intervalMs: config.ballIntervalMs,
     keepMatches: config.keepMatches,
     bus,
+    onOverCompleted: async ({ matchId, cycle, innings, over }) => {
+      await scoreOver({ matchId, cycle, innings, over, bus });
+    },
+    onInningsEnded: async ({ matchId, cycle, innings }) => {
+      await voidUnplayedOvers({ matchId, cycle, innings });
+    },
   });
   await simulator.start();
 

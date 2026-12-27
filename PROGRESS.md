@@ -4,20 +4,18 @@
 **GitHub:** `https://github.com/Krishna9879/krikbuzz.git`
 
 ## Done
-- **Phase 0 (Local skeleton):** custom server, config validation, MongoDB helper, `/api/health`, tests
-- **Phase 1 (Models, cricket engine, simulator):** 8 Mongoose models with unique/TTL indexes, pure cricket rules engine, state replay, in-memory bus, resilient simulator, unit tests
-- **Phase 2 (Auth, roles, match & balls API):** signup/login (bcrypt cost 10, 7d JWT, forced `fan` role), auth middleware, in-memory ball store, match & balls API, admin `simulate` endpoint, contract tests
-- **Phase 3 (WebSocket hub, replay, basic live screen, load test):**
-  - `server/ws.js` (`/ws?matchId=demo&since=<seq>`, code `4004` unknown match, synchronous replay-before-live, serialize once per ball, 25s ping, 1 MB backpressure drop)
-  - Wired into `server/index.js`
-  - `lib/useMatchStream.js` (lastSeq dedupe, gap-triggered reconnect, backoff + jitter, `online` & visibility reconnect)
-  - `app/page.js` (live scoreboard + ball-by-ball feed + loading/empty/error states)
-  - `scripts/load-test.js` (`npm run loadtest -- <url> 100`)
-  - `tests/contract/ws.test.js` (all **25/25** tests passing)
+- **Phase 0:** custom server, config validation, MongoDB helper, `/api/health`, tests
+- **Phase 1:** 8 Mongoose models with unique/TTL indexes, pure cricket rules engine, state replay, in-memory bus, simulator, unit tests
+- **Phase 2:** auth/roles (bcrypt cost 10, 7d JWT, forced `fan`), in-memory ball store, match & balls API, admin `simulate`, contract tests
+- **Phase 3:** WebSocket hub (`/ws?matchId=demo&since=<seq>`, `4004`, sync replay-before-live, serialize once), client hook, basic live screen, 100-client load test script, contract tests
+- **Phase 4 (Predictions & Leaderboard):**
+  - `server/services/predictions.js` (0-5 / 6-10 / 11+, server-side locking with post-insert race check, 10/3/0 scoring, idempotent, void unplayed overs, leaderboard broadcast)
+  - `server/routes/predictions.js` (`POST /predictions`, `GET /predictions/mine`, `GET /leaderboard`)
+  - Wired into `server/app.js` and `server/index.js` simulator hooks
+  - Added `tests/unit/predictions.test.js` and `tests/contract/predictions.test.js` (all **33/33** tests passing)
 
 ## Next
-- **Phase 4:** Predictions (`0-5`, `6-10`, `11+`, server-side lock, scoring 10/3/0, voiding, leaderboard, broadcast) + tests + push
+- **Phase 5:** Fan chat (`GET`/`POST /chat`), sliding-window rate limit (5 msgs / 10s → `429`), normalisation + English/Hindi/Hinglish word list + LLM moderation (`422`), realtime chat broadcast, tests, push
 
 ## Known problems / notes
 - No secrets are committed; only `.env.example` is tracked.
-- Live Render deploy and `loadtest` against the live link still need `.env` + Render service configured by the user.

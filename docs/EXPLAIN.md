@@ -152,3 +152,23 @@ Simple, plain-English explanations of every file we build and why it exists.
 - **`tests/contract/ws.test.js`**
   Verifies `4004` on unknown matchId, replay-before-live order with zero gaps/duplicates, live-only without `since`, and non-ball broadcasts.
 
+---
+
+## Phase 4: Predictions & Leaderboard
+
+- **`server/services/predictions.js`**
+  - `bucketForRuns(runs)` maps over runs (including extras) to `'0-5'`, `'6-10'`, or `'11+'`.
+  - `scorePrediction(bucket, runs)` awards **10** points for exact match, **3** for neighbouring bucket, **0** otherwise.
+  - `getPredictableOvers(matchDoc)` opens only the next over, and also opens the first over of the next innings/match when the current innings may soon end (`over >= 19`, `wickets >= 9`, or `remainingRuns <= 12`).
+  - `placePrediction()` lets the **server** pick `cycle`, relies on the unique DB index to stop double predictions (`409`), and **re-checks `startedOver` right after insert** so a race condition cannot sneak in after the first ball starts (deletes and returns `409`).
+  - `scoreOver()` scores completed/cut-short overs idempotently (`status: 'open'` guard so re-scoring changes nothing) and broadcasts the updated leaderboard on the bus.
+  - `voidUnplayedOvers()` marks open predictions `void` (0 points) for overs that never started.
+
+- **`server/routes/predictions.js`**
+  - `POST /api/matches/:id/predictions` (auth required)
+  - `GET /api/matches/:id/predictions/mine` (auth required — history + currently open overs)
+  - `GET /api/matches/:id/leaderboard` (public — top 50 sorted by points, then exact hits)
+
+- **`tests/unit/predictions.test.js` & `tests/contract/predictions.test.js`**
+  Verifies bucket mapping, 10/3/0 scoring, locking rules, race-free `409` responses, duplicate `409`, idempotent re-scoring, voiding, and leaderboard broadcast.
+

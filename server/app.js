@@ -2,6 +2,7 @@ import express from 'express';
 import { createAuthMiddleware } from './middleware/auth.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createMatchesRouter } from './routes/matches.js';
+import { createPredictionsRouter } from './routes/predictions.js';
 
 /**
  * Create the Express app mounted for /api routes only.
@@ -31,6 +32,7 @@ export function createApiApp(deps = {}) {
     '/api/matches',
     createMatchesRouter({ ballStore, simulator, bus, requireAuth, requireAdmin })
   );
+  app.use('/api/matches', createPredictionsRouter({ requireAuth }));
 
   // Unknown /api/* routes always return JSON 404
   app.use('/api', (_req, res) => {

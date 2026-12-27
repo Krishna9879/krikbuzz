@@ -191,3 +191,4 @@ main().catch((err) => {
   console.error('[loadtest] Fatal:', err);
   process.exit(1);
 });
+
