@@ -11,12 +11,12 @@ A real-time, mobile-first T20 cricket match centre with ball-by-ball WebSocket s
 
 ## Test Logins
 
-> Passwords are intentionally left blank here — fill them in privately when submitting (never commit real passwords to GitHub).
+> Demo-only accounts for evaluation.
 
 | Role | Email | Password |
 |---|---|---|
-| **Fan** | *(sign up at `/signup`, or enter your demo fan email)* | `____________________` |
-| **Admin** | *(value of `ADMIN_EMAIL` in Render env)* | `____________________` |
+| **Fan** | `fan@demo.com` | `demofan2026` |
+| **Admin** | `admin@gmail.com` | `654321` |
 
 ---
 
@@ -27,7 +27,7 @@ A real-time, mobile-first T20 cricket match centre with ball-by-ball WebSocket s
 | **Health** | `GET /api/health` → `{ "status": "ok" }` | Working locally (contract tested) |
 | **M1** | Auth & roles (`signup`, `login`, Bearer JWT, server-enforced `fan`/`admin`) | Working locally (contract tested) |
 | **M2** | Pure T20 engine, sequenced balls, always-live `demo` simulator (2.5s), admin `/simulate` | Working locally (unit & contract tested) |
-| **M3** | WebSocket `/ws?matchId=demo&since=<seq>`, sync replay-before-live, serialize once | Working locally (contract tested; 100-client load test script ready for live URL) |
+| **M3** | WebSocket `/ws?matchId=demo&since=<seq>`, sync replay-before-live, serialize once | Working live (100-client load test passed) |
 | **M4** | Predictions (`0-5`/`6-10`/`11+`), lock on over start, 10/3/0 scoring, voiding, live leaderboard | Working locally (unit & contract tested) |
 | **M5** | Realtime fan chat, 5 msgs / 10s rate limit (`429`), word-list + LLM moderation (`422`) | Working locally (unit & contract tested) |
 | **M6a** | Non-blocking AI commentary (500/500 lines pre-warmed in Atlas + template fallback + validator) | Working locally (unit tested & warmed) |
